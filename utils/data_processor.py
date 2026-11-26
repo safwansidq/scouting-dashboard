@@ -48,35 +48,14 @@ def add_percentililes(df):
 
 #calculate the weighted score
 def overall_score(df):
-    '''this function calculates the overall score for the players'''
     df = df.copy()
     df['overall_score'] = 0.0
-    FW = df['PrimaryPos'] == 'FW'
-    MF = df['PrimaryPos'] == 'MF'
-    DF = df['PrimaryPos'] == 'DF'
-    GK = df['PrimaryPos'] == 'GK'
-
-    df.loc[FW, 'overall_score'] = (
-        df.loc[FW, 'npxG_per90_pct'] * WEIGHTS['FW']['npxG_per90_pct'] +
-        df.loc[FW, 'xA_per90_pct'] * WEIGHTS['FW']['xA_per90_pct'] +
-        df.loc[FW, 'PrgP_per90_pct'] * WEIGHTS['FW']['PrgP_per90_pct']
-    )
-    df.loc[MF, 'overall_score'] = (
-        df.loc[MF, 'npxG_per90_pct'] * WEIGHTS['MF']['npxG_per90_pct'] +
-        df.loc[MF, 'xA_per90_pct'] * WEIGHTS['MF']['xA_per90_pct'] +
-        df.loc[MF, 'PrgP_per90_pct'] * WEIGHTS['MF']['PrgP_per90_pct']
-    )
-    df.loc[DF, 'overall_score'] = (
-        df.loc[DF, 'npxG_per90_pct'] * WEIGHTS['DF']['npxG_per90_pct'] +
-        df.loc[DF, 'xA_per90_pct'] * WEIGHTS['DF']['xA_per90_pct'] +
-        df.loc[DF, 'PrgP_per90_pct'] * WEIGHTS['DF']['PrgP_per90_pct']
-    )
-    df.loc[GK, 'overall_score'] = (
-        df.loc[GK, 'npxG_per90_pct'] * WEIGHTS['GK']['npxG_per90_pct'] +
-        df.loc[GK, 'xA_per90_pct'] * WEIGHTS['GK']['xA_per90_pct'] +
-        df.loc[GK, 'PrgP_per90_pct'] * WEIGHTS['GK']['PrgP_per90_pct']
-    )
+    for positions, metrics in WEIGHTS.items():
+        mask = df['PrimaryPos'] == positions
+        for column, weight in metrics.items():
+            df.loc[mask, 'overall_score'] += df.loc[mask, column] * weight
     return df
+
 
 #turn the score into an overall percentile
 def overall_percentile(df):
@@ -94,8 +73,10 @@ def prepare_report(path = DATA_PATH):
     df = overall_score(df)
     df = overall_percentile(df)
     return df
+
 if __name__ == "__main__":
     df = prepare_report()
+    print(df['overall_score'].isna().sum(), 'of', len(df))
     print(df.head(10))
     mini = df[['Player', 'PrimaryPos', 'overall_percentile']]
     mini = mini.sort_values(by='overall_percentile', ascending=False)
